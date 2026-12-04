@@ -544,7 +544,50 @@ body.home {
   background-repeat: no-repeat;
 }
 
+/* Koi pond behind the whole page, drawn by scripts/pond.js. It stays invisible until the
+   script has drawn a frame, so without WebGL2 the page keeps its plain background. */
+.pond {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+}
+
+.has-pond .pond { opacity: 1; }
+
+/* Reward landscape behind the whole page, drawn by scripts/reward-landscape.js. The canvas
+   fills the window and stays put; the script draws whichever stretch of the map the page has
+   been scrolled to. It stays invisible until the script has drawn a frame, so without WebGL2
+   the page keeps its plain background. */
+.reward-landscape {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.has-reward-landscape .reward-landscape { opacity: 1; }
+
+@media print {
+  .pond,
+  .reward-landscape { display: none; }
+}
+
 .page {
+  position: relative;
+  z-index: 1;
   max-width: 960px;
   margin: 0 auto;
   padding: 0 24px;
@@ -732,7 +775,8 @@ body.home {
 
 .hero-photo:hover img { transform: scale(1.03); }
 
-/* Publications on the homepage: align with the hero column and lighten the cards. */
+/* Publications and projects on the homepage. Each one is a picture with its title and badges
+   underneath and no card around it; clicking it opens a detail sheet (scripts/paper-sheet.js). */
 .page .publications-section {
   max-width: none;
   margin: 24px 0 40px;
@@ -748,33 +792,170 @@ body.home {
 
 .page .section-divider { margin: 14px 0 24px; }
 
+.page .card-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 34px 28px;
+}
+
 .page .paper-tile {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* The frame scrolls sideways when its picture is wider than it is (scripts/animations.js slides
+   it on hover), so the picture is as tall as the frame and at least as wide. */
+.page .paper-tile-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
   background: #ffffff;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-  /* `translate` composes with the scroll-in animation's `transform`, so hover can still lift the card. */
-  transition: translate 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.07), 0 8px 24px rgba(15, 23, 42, 0.07);
+  /* `translate` composes with the scroll-in animation's `transform`, so hover can still lift the picture. */
+  transition: translate 0.2s ease, box-shadow 0.2s ease;
 }
 
-.page .paper-tile:hover {
+.page .paper-tile:hover .paper-tile-image {
   translate: 0 -2px;
-  border-color: rgba(23, 114, 208, 0.25);
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.09);
+  box-shadow: 0 0 0 1px rgba(23, 114, 208, 0.22), 0 14px 34px rgba(15, 23, 42, 0.11);
 }
 
-.page .paper-tile-image { background: #f8fafc; }
+.page .paper-tile-image img {
+  min-width: 100%;
+  object-fit: cover;
+  object-position: left center;
+}
 
-.page .paper-tile-summary {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  overflow: hidden;
+/* On the pond backdrop the picture is drawn under the water instead (scripts/pond.js), so the
+   page's own copy and its frame step aside. */
+.page .paper-tile-image.in-pond,
+.page .paper-tile:hover .paper-tile-image.in-pond {
+  background: none;
+  box-shadow: none;
+  translate: none;
+}
+
+.page .paper-tile-image.in-pond img { opacity: 0; }
+
+.page .paper-tile-content {
+  display: flex;
+  flex-direction: column;
+  margin-top: 14px;
+}
+
+.page .paper-tile-title {
+  order: -1;
+  margin-bottom: 0;
+  font-size: 18px;
+}
+
+.page .paper-tile-badges { margin: 9px 0 0; }
+
+/* The rest of each entry stays in the page and is shown in the detail sheet. */
+.page .paper-tile-summary,
+.page .paper-tile-authors,
+.page .paper-equal-note,
+.page .paper-tile-links { display: none; }
+
+/* minmax(0, …) rather than a bare 1fr: a wide picture must not stretch its column. */
+@media screen and (max-width: 700px) {
+  .page .card-list { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ── Detail sheet ────────────────────────────────────────── */
+.paper-sheet {
+  width: min(720px, calc(100% - 32px));
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.06), 0 24px 70px rgba(15, 23, 42, 0.22);
+}
+
+.paper-sheet::backdrop { background: rgba(226, 232, 240, 0.5); }
+
+.paper-sheet[open] { animation: sheetRise 0.3s ease both; }
+
+@keyframes sheetRise {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Stop the page scrolling behind an open sheet. */
+html:has(.paper-sheet[open]) { overflow: hidden; }
+
+.paper-sheet-card { position: relative; }
+
+.paper-sheet-image {
+  padding: 18px 22px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+  background: #f8fafc;
+}
+
+.paper-sheet-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 42vh;
+  object-fit: contain;
+}
+
+.paper-sheet-body { padding: 22px 26px 26px; }
+
+.paper-sheet .paper-tile-title {
+  font-size: 22px;
+  text-wrap: balance;
+}
+
+/* In a card the title link is stretched over the whole card; here it is just a link. */
+.paper-sheet a.paper-tile-title::after { content: none; }
+
+.paper-sheet .paper-tile-summary {
   font-size: 15px;
   color: #475569;
 }
 
-.page .paper-tile-authors { font-size: 14.5px; color: #475569; }
+.paper-sheet .paper-tile-authors { color: #475569; }
+
+.paper-sheet-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  color: #0f172a;
+  font-size: 14px;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.paper-sheet-close:hover,
+.paper-sheet-close:focus-visible {
+  color: #1772d0;
+  border-color: rgba(23, 114, 208, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paper-sheet[open] { animation: none; }
+}
 
 .site-footer {
   display: flex;
@@ -809,10 +990,6 @@ body.home {
   }
   .hero-photo { order: -1; border-radius: 18px; }
   .page { padding: 0 18px; }
-}
-
-@media screen and (max-width: 700px) {
-  .page .paper-tile { padding: 14px 14px 18px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

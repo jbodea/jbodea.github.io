@@ -58,13 +58,16 @@
     <link rel="icon" href="/images/favicon/favicon.ico" sizes="48x48">
     <link rel="icon" type="image/png" href="/images/favicon/android-chrome-192x192.png" sizes="192x192">
     <link rel="apple-touch-icon" href="/images/favicon/apple-touch-icon.png">
-    <link rel="stylesheet" type="text/css" href="/stylesheet.css?v=13">
+    <link rel="stylesheet" type="text/css" href="/stylesheet.css?v=14">
     <!-- Icons: Font Awesome Free 6.5.1 (CC BY 4.0, https://fontawesome.com/license/free), inlined as SVG. -->
     <script src="/scripts/animations.js" defer></script>
+    <script src="/scripts/paper-sheet.js" defer></script>
 
   </head>
 
   <body class="home">
+    <canvas class="pond" aria-hidden="true"></canvas>
+    <canvas class="reward-landscape" aria-hidden="true"></canvas>
     <main class="page">
       <header class="hero">
         <div class="hero-text">
@@ -165,6 +168,17 @@
         <span>&copy; 2026 Jonathan Bodea &middot; Design inspired by <a href="https://shengyun-peng.github.io/" target="_blank" rel="noopener">Anthony Peng</a> and <a href="https://fredhohman.com/" target="_blank" rel="noopener">Fred Hohman</a> &middot; Template from <a href="https://jonbarron.info/" target="_blank" rel="noopener">Jon Barron</a></span>
       </footer>
     </main>
+
+    <!-- Backdrop. Two candidates are being compared: the koi pond loads by default and
+         ?bg=landscape loads the reward landscape. Once one is chosen, load its script directly. -->
+    <script>
+      (function () {
+        var pick = new URLSearchParams(location.search).get('bg') === 'landscape' ? 'reward-landscape' : 'pond';
+        var script = document.createElement('script');
+        script.src = '/scripts/' + pick + '.js';
+        document.body.appendChild(script);
+      })();
+    </script>
 </body>
 
 </html>
