@@ -207,6 +207,12 @@ h2 {
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
 }
 
+.paper-tile-tag .icon {
+  margin-right: 6px;
+  font-size: 9px;
+  vertical-align: 0.02em;
+}
+
 .paper-tile-highlight {
   display: inline-flex;
   align-items: center;
@@ -341,6 +347,27 @@ a.paper-tile-title::after {
 }
 
 .tile-action-btn .icon { font-size: 12px; }
+
+/* The main action in a row of keys: the same white key, outlined and lettered in blue. */
+.tile-action-btn-primary {
+  color: #1772d0;
+  border-color: #1772d0;
+  font-weight: 700;
+  box-shadow: 2px 2px 0 0 #ffffff, 2px 2px 0 1px #1772d0;
+}
+
+.tile-action-btn-primary:hover,
+.tile-action-btn-primary:focus-visible {
+  box-shadow: 2px 8px 8px -5px rgba(23, 114, 208, 0.4);
+}
+
+.tile-action-btn-primary .icon {
+  font-size: 11px;
+  transition: translate 0.15s ease;
+}
+
+.tile-action-btn-primary:hover .icon,
+.tile-action-btn-primary:focus-visible .icon { translate: 2px 0; }
 
 .tile-copy-btn {
   position: absolute;
@@ -533,6 +560,14 @@ a.paper-tile-title::after {
   vertical-align: -0.25cap;
 }
 
+/* The Exponential mark sits in an app-icon tile; size it like the Stanford S so the tile doesn't read as a bullet. */
+.collab-logo-tile {
+  height: 0.94em;
+  height: 1.3cap;
+  vertical-align: -0.11em;
+  vertical-align: -0.15cap;
+}
+
 /* ── Homepage ─────────────────────────────────────────────── */
 body.home {
   margin: 0;
@@ -700,23 +735,35 @@ body.home {
 /* Keep hyphenated compounds like "Fine-Tuning" on one line. */
 .nowrap { white-space: nowrap; }
 
+/* The column of text is a container, so the links can be laid out by its width. */
+.hero-text { container-type: inline-size; }
+
 .hero-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
+}
+
+/* All five links fit on one row of a full-width column. In a narrower one they are a
+   little more compact and break three and two (or two and three), not four and one. */
+@container (max-width: 559px) {
+  .hero-links {
+    max-width: 345px;
+    gap: 6px;
+  }
 }
 
 .hero-link {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 16px;
+  gap: 7px;
+  padding: 9px 12px;
   border: 1px solid rgba(15, 23, 42, 0.12);
   border-radius: 999px;
   background: #ffffff;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
   color: #0f172a;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1;
   text-decoration: none;
@@ -727,6 +774,13 @@ body.home {
   font-size: 15px;
   color: #64748b;
   transition: color 0.15s ease;
+}
+
+@container (max-width: 559px) {
+  .hero-link {
+    gap: 6px;
+    padding: 9px 10px;
+  }
 }
 
 .hero-link:hover,
@@ -740,30 +794,54 @@ body.home {
 .hero-link:hover .icon,
 .hero-link:focus-visible .icon { color: #1772d0; }
 
-.hero-link-primary,
-.hero-link-primary .icon { color: #ffffff; }
-
-.hero-link-primary {
-  background: #1772d0;
-  border-color: #1772d0;
+/* An aside under the profile links, in a quieter voice. On one row of links its hand-drawn
+   arrow points up at the first of them; when the links wrap there is nothing for it to point
+   at, so it goes. */
+.hero-aside {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin: 5px 0 0 31px;
+  color: #64748b;
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.3;
 }
 
-.hero-link-primary:hover,
-.hero-link-primary:focus-visible {
-  color: #ffffff;
-  background: #135fae;
-  border-color: #135fae;
-  box-shadow: 0 6px 16px rgba(23, 114, 208, 0.30);
+.hero-aside-arrow {
+  flex: none;
+  width: 30px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.hero-link-primary:hover .icon,
-.hero-link-primary:focus-visible .icon { color: #ffffff; }
+.hero-aside a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.hero-aside a:hover,
+.hero-aside a:focus-visible {
+  color: #1772d0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@container (max-width: 559px) {
+  .hero-aside { margin: 12px 0 0 2px; }
+  .hero-aside-arrow { display: none; }
+}
 
 .hero-photo {
   display: block;
   overflow: hidden;
   border-radius: 22px;
   box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.06), 0 2px 4px rgba(15, 23, 42, 0.06), 0 18px 40px rgba(15, 23, 42, 0.16);
+  transition: box-shadow 1s ease;
 }
 
 .hero-photo img {
@@ -774,6 +852,21 @@ body.home {
 }
 
 .hero-photo:hover img { transform: scale(1.03); }
+
+/* On the pond backdrop the photo stays above the water, on a small island that the pond
+   draws under it (scripts/pond.js). It lies there like a print: a white edge, and a short
+   shadow onto the grass in place of the page's deep drop shadow. */
+@media screen {
+  .has-pond .hero-photo.on-island {
+    box-shadow: 0 0 0 4px #ffffff, 0 0 0 5px rgba(15, 23, 42, 0.10), 0 5px 12px 3px rgba(15, 23, 42, 0.22);
+  }
+}
+
+@media screen and (max-width: 760px) {
+  .has-pond .hero-photo.on-island {
+    box-shadow: 0 0 0 3px #ffffff, 0 0 0 4px rgba(15, 23, 42, 0.10), 0 4px 9px 2px rgba(15, 23, 42, 0.20);
+  }
+}
 
 /* Publications and projects on the homepage. Each one is a picture with its title and badges
    underneath and no card around it; clicking it opens a detail sheet (scripts/paper-sheet.js). */
@@ -834,16 +927,23 @@ body.home {
   object-position: left center;
 }
 
-/* On the pond backdrop the picture is drawn under the water instead (scripts/pond.js), so the
-   page's own copy and its frame step aside. */
-.page .paper-tile-image.in-pond,
-.page .paper-tile:hover .paper-tile-image.in-pond {
-  background: none;
-  box-shadow: none;
-  translate: none;
-}
+/* On the pond backdrop the picture is drawn under the water instead (scripts/pond.js), so it
+   is only ever seen there: the page's own copy and its frame stay out of sight while the
+   pond is on its way ("pond-loading", set in the page's head) and for as long as the pond
+   has the picture ("in-pond"). Print keeps the page's own. */
+@media screen {
+  .pond-loading .page .paper-tile-image,
+  .pond-loading .page .paper-tile:hover .paper-tile-image,
+  .page .paper-tile-image.in-pond,
+  .page .paper-tile:hover .paper-tile-image.in-pond {
+    background: none;
+    box-shadow: none;
+    translate: none;
+  }
 
-.page .paper-tile-image.in-pond img { opacity: 0; }
+  .pond-loading .page .paper-tile-image img,
+  .page .paper-tile-image.in-pond img { opacity: 0; }
+}
 
 .page .paper-tile-content {
   display: flex;
@@ -911,6 +1011,58 @@ html:has(.paper-sheet[open]) { overflow: hidden; }
   object-fit: contain;
 }
 
+/* A demo video in place of the picture. Until it starts, the whole frame is the play button. */
+.paper-sheet-video {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #f1f5f9;
+}
+
+.paper-sheet-video video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+
+.paper-sheet-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #0f172a;
+  cursor: pointer;
+}
+
+.paper-sheet-play-disc {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.2);
+  font-size: 22px;
+  transition: scale 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+/* The triangle looks centred only when nudged right of the true centre. */
+.paper-sheet-play-disc .icon { margin-left: 4px; }
+
+.paper-sheet-play:hover .paper-sheet-play-disc,
+.paper-sheet-play:focus-visible .paper-sheet-play-disc {
+  scale: 1.06;
+  color: #1772d0;
+  border-color: rgba(23, 114, 208, 0.45);
+}
+
+.paper-sheet-play:focus-visible { outline: none; }
+
 .paper-sheet-body { padding: 22px 26px 26px; }
 
 .paper-sheet .paper-tile-title {
@@ -932,6 +1084,7 @@ html:has(.paper-sheet[open]) { overflow: hidden; }
   position: absolute;
   top: 12px;
   right: 12px;
+  z-index: 1;   /* above the video frame, which is positioned too */
   display: grid;
   place-items: center;
   width: 34px;
@@ -998,6 +1151,9 @@ html:has(.paper-sheet[open]) { overflow: hidden; }
   .not-found { animation: none; }
   .hero-photo:hover img { transform: none; }
   .tile-action-btn { transition: none; }
+  .tile-action-btn-primary .icon { transition: none; }
+  .tile-action-btn-primary:hover .icon,
+  .tile-action-btn-primary:focus-visible .icon { translate: none; }
   .tile-action-btn:hover,
   .tile-action-btn:focus-visible { transform: none; }
 }

@@ -120,9 +120,10 @@
 
   // Works the surface out on a coarse grid, one point every CELL px across the window, into a
   // small texture. The relief shader then reads the surface from that, blended smoothly between
-  // the points, rather than summing every hill for every pixel: far less work, and on hills this
-  // smooth the contours land within a fraction of a pixel of where they truly are. A level is
-  // stored as its whole part and its fraction, which 16-bit floats can each hold precisely.
+  // the points, rather than summing every hill for every pixel. That is far less work, and on
+  // hills this smooth a contour lands within a fraction of a pixel of its true place everywhere
+  // but on the flat top of a summit, where a line has no firm place anyway. A level is stored
+  // as its whole part and its fraction, which 16-bit floats can each hold precisely.
   const TERRAIN_FS = `#version 300 es
     precision highp float;
     ${COMMON}
@@ -736,6 +737,41 @@
     ripples.push({ x: x, y: y, level: (height - DATUM) / INTERVAL, born: time });
   }
 
+  // One step of an agent's climb.
+  function climb(a, dt, rippling) {
+    const s = sampleSurface(a.x, a.y);
+    const height = s.h, slope = Math.hypot(s.gx, s.gy);
+    const pace = slope > 1e-7 ? a.speed * Math.tanh(slope / SLOPE_FULL_SPEED) / slope : 0;
+    const settle = 1 - Math.exp(-dt / 0.45);
+    a.vx += (s.gx * pace - a.vx) * settle + gauss() * a.wander * Math.sqrt(dt);
+    a.vy += (s.gy * pace - a.vy) * settle + gauss() * a.wander * Math.sqrt(dt);
+    a.x += a.vx * dt;
+    a.y += a.vy * dt;
+    a.age += dt;
+
+    if (slope < SLOPE_ARRIVED && a.age > 1 && onSummit(a.x, a.y, height)) {
+      a.leaving = 0.0001;
+      if (rippling && height > SUMMIT_HEIGHT) sendRipple(a.x, a.y, height);
+    } else if (a.age > a.life || a.x < -30 || a.x > W + 30) {
+      a.leaving = 0.0001;
+    }
+  }
+
+  function remember(a) {
+    a.trail.copyWithin(2, 0, (TRAIL - 1) * 2);
+    a.trail[0] = a.x;
+    a.trail[1] = a.y;
+  }
+
+  // Runs an agent that has just started ahead by up to a few seconds, so that ground which has
+  // only now come into play is found with climbs under way, not all beginning at once.
+  function headStart(a) {
+    for (let k = Math.floor(rand(0, 120)); k > 0 && a.leaving === 0; k--) {
+      climb(a, TRAIL_STEP, false);
+      remember(a);
+    }
+  }
+
   function updateAgents(dt) {
     trailClock += dt;
     const record = trailClock >= TRAIL_STEP;
@@ -749,45 +785,33 @@
       wanted = countRoom();
     }
 
-    const settle = 1 - Math.exp(-dt / 0.45);
     for (let i = agents.length - 1; i >= 0; i--) {
       const a = agents[i];
+      let gone = false;
       if (a.leaving > 0) {
         // Fading out at the end of an episode, still coasting to a stop. If there is no longer
         // room for it, or nowhere to start, it does not come back.
         a.leaving += dt / 0.35;
-        if (a.leaving >= 1) {
-          if ((agents.length > wanted && !a.calledTo) || !spawn(a)) {
-            agents[i] = agents[agents.length - 1];
-            agents.pop();
-          }
-          continue;
+        if (a.leaving < 1) {
+          a.x += a.vx * dt * (1 - a.leaving);
+          a.y += a.vy * dt * (1 - a.leaving);
+        } else {
+          gone = (agents.length > wanted && !a.calledTo) || !spawn(a);
         }
-        a.x += a.vx * dt * (1 - a.leaving);
-        a.y += a.vy * dt * (1 - a.leaving);
       } else {
-        const s = sampleSurface(a.x, a.y);
-        const slope = Math.hypot(s.gx, s.gy);
-        const pace = slope > 1e-7 ? a.speed * Math.tanh(slope / SLOPE_FULL_SPEED) / slope : 0;
-        a.vx += (s.gx * pace - a.vx) * settle + gauss() * a.wander * Math.sqrt(dt);
-        a.vy += (s.gy * pace - a.vy) * settle + gauss() * a.wander * Math.sqrt(dt);
-        a.x += a.vx * dt;
-        a.y += a.vy * dt;
-        a.age += dt;
-
-        const inPlay = a.x > -30 && a.x < W + 30 && a.y > bandTop - 30 && a.y < bandBottom + 30;
-        if (slope < SLOPE_ARRIVED && a.age > 1 && onSummit(a.x, a.y, s.h)) {
-          a.leaving = 0.0001;
-          if (s.h > SUMMIT_HEIGHT) sendRipple(a.x, a.y, s.h);
-        } else if (a.age > a.life || !inPlay) {
-          a.leaving = 0.0001;
+        climb(a, dt, true);
+        // Scrolling can leave an agent outside the band, well out of sight. It starts again
+        // inside the band at once.
+        if (a.y < bandTop - 30 || a.y > bandBottom + 30) {
+          gone = !spawn(a);
+          if (!gone) headStart(a);
         }
       }
-      // Recording goes on while an agent fades out, so its trail draws in behind it.
-      if (record) {
-        a.trail.copyWithin(2, 0, (TRAIL - 1) * 2);
-        a.trail[0] = a.x;
-        a.trail[1] = a.y;
+      if (gone) {
+        agents[i] = agents[agents.length - 1];
+        agents.pop();
+      } else if (record) {
+        remember(a);   // also while an agent fades out, so that its trail draws in behind it
       }
     }
     // Newcomers arrive a few at a time.
@@ -994,9 +1018,8 @@
       agents = [];
       for (let i = 0; i < wanted; i++) {
         const agent = addAgent();
-        if (agent) agent.age = rand(0, agent.life * 0.8);   // stagger the first episodes
+        if (agent) headStart(agent);
       }
-      warmUp();
     }
     if (reducedMotion) draw();   // the one still frame
   }
@@ -1005,12 +1028,6 @@
     time += dt;
     updateSurface(dt, heightNow());
     updateAgents(dt);
-  }
-
-  // Runs the agents ahead without drawing, so the first frame finds them part-way through their
-  // climbs rather than all on the starting line.
-  function warmUp() {
-    for (let i = 0; i < 200; i++) step(1 / 30);
   }
 
   // ── Loop ───────────────────────────────────────────────────────────────────
@@ -1119,8 +1136,6 @@
     try { setupGl(); } catch (error) { return; }
     if (reducedMotion) draw(); else start();
   });
-
-  window.__rl = { agents: function () { return agents; }, sample: sampleSurface, state: function () { return { W: W, VH: VH, P: P, dpr: dpr, scroll: scroll, stacked: stacked, hills: hills.length, bumpCount: bumpCount, ripples: ripples.length, pins: pins.length, pings: pings.length, running: running, time: time, pointerAmp: pointer.amp, agents: agents.length, wanted: wanted, coarse: !!coarse, band: [bandTop, bandBottom] }; } };   // TEMP DEBUG
 
   if (reducedMotion) return;
 
